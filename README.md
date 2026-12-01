@@ -1,5 +1,5 @@
-<p float="left">
-  <img src="/OSHE-Reader-PCB.png" width="300px" />
+<p align="center">
+  <img src="/OSHE-Reader-PCB.png" width="600px" />
 </p>
 
 
