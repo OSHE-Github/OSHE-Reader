@@ -10,7 +10,7 @@ Currently, the market for electronic reader devices (e-readers), which support t
 # Releases
 The first (and possibly final) release will be the finalized PCB files, case files, BOM, and firmware you need to create your own OSHE-Reader.
 
-# Help on making one
+# Need help?
 Check the wiki out on the top of this page. You will be able to find a more detailed rundown of the materials needed, how to order the board, and how to put it all together.
 
 # Acknowledgements
