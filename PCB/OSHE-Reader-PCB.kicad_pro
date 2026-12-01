@@ -78,10 +78,6 @@
       ],
       "drc_exclusions": [
         [
-          "clearance|115437900|85182049|2f0c99c6-c231-4272-ab83-12323d786e56|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
           "clearance|115603000|85682175|fad28e11-dd6d-4780-8380-ad0267205910|adc3fa9c-8ef6-4a25-9fe0-d62eac4c3a8a",
           ""
         ],
@@ -98,74 +94,6 @@
           ""
         ],
         [
-          "clearance|115603000|87682679|fad28e11-dd6d-4780-8380-ad0267205910|05bb8fa2-f9b0-4efa-847e-d1ab6eec301d",
-          ""
-        ],
-        [
-          "clearance|115622685|88121464|2375d368-51fa-473f-bdbb-34255a8336bb|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|116122811|88121464|435606dc-d8b0-469a-b8e1-2a7e172cade2|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|116622937|84997264|c8610bd8-782c-4444-9fc1-9d7e051b1e0a|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|116622937|88121464|beb49eb9-069f-4615-9b55-636acc129379|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|117123063|84997264|bc447072-3421-4779-8ef9-ff7d87348ffb|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|117123063|88121464|897830a4-6f49-4312-9932-519fca304572|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|117623189|84997264|993fc05c-9618-4f0b-bcaa-a2937a168250|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|117623189|88121464|2e37d0f2-0f58-4273-9392-7eda0e9edca4|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|118123315|84997264|1853832d-5796-4f4c-8714-cf294eed721d|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|118123315|88121464|c6a32d5d-352c-4b0a-8673-03f2436ec702|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|118562100|85182049|24a1bd70-c729-4f4d-adc2-2ad25fe4bf66|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|118562100|85682175|c7641042-75c0-40e3-99f3-8beb0a494684|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|118562100|86182301|8b50a95a-4e27-4f86-b76c-61c7f8b47cdc|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|118562100|86682427|7e572065-f198-41f8-b48b-53f713575b5e|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|118562100|87182553|ddc1e2ea-fa52-497e-b305-4c2bdfe4faad|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
-          "clearance|118562100|87682679|f26f2abd-8956-4d29-aa8c-d768a4dfa199|fad28e11-dd6d-4780-8380-ad0267205910",
-          ""
-        ],
-        [
           "clearance|97087500|103675000|ccdeedd0-4d97-4046-93b9-38cc235db542|cffa48ec-a318-41fe-83ca-1b38a4298ad4",
           ""
         ],
@@ -175,14 +103,6 @@
         ],
         [
           "clearance|97500000|102000000|77fe5a93-c1f9-4973-aaae-8f2c3533bc71|afaefe54-0631-4a22-8414-b0bef200e670",
-          ""
-        ],
-        [
-          "clearance|97587500|102250000|f31acabb-26ef-424a-852e-99f07b91ca57|afaefe54-0631-4a22-8414-b0bef200e670",
-          ""
-        ],
-        [
-          "clearance|97912500|103675000|4d08e9d4-cfa3-4a92-ba0d-40db664d903e|cffa48ec-a318-41fe-83ca-1b38a4298ad4",
           ""
         ],
         [
@@ -858,7 +778,7 @@
         "uuid": "f297096e-4a95-4c17-b91a-21f33415233d"
       }
     ],
-    "used_designators": "D1-8,bottom_left_button1-2,home_button1-2,U1-2,U4,bottom_right_button1-2,J1-5,SW1-5,display_connector1,TH1,top_left_button1-2,top_right_button1-2,battery_manager1-2,C1-18,C21-22,C25-26,front_light_connector1,to_battery1,to_usb_c1,#PWR1-32,#PWR35-56,L1-3,Q1-3,R1-21,C14*1,esp32_s1,10k1",
+    "used_designators": "top_right_button1-2,U1-2,U4,D1-8,top_left_button1-2,TH1,C14*1,SW1-5,bottom_right_button1-2,battery_manager1-2,10k1,Q1-3,L1-3,bottom_left_button1-2,esp32_s1,#PWR1-32,#PWR35-56,to_usb_c1,to_battery1,R1-21,front_light_connector1,home_button1-2,J1-5,display_connector1,C1-18,C21-22,C25-26",
     "variants": []
   },
   "sheets": [

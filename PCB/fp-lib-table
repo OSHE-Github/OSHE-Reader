@@ -3,4 +3,5 @@
 	(lib (name "Adafruit 3983") (type "KiCad") (uri "${KIPRJMOD}/lib/3983/footprints.pretty") (options "") (descr ""))
 	(lib (name "BQ25616RTWR") (type "KiCad") (uri "${KIPRJMOD}/lib/BQ25616RTWR/footprints.pretty") (options "") (descr ""))
 	(lib (name "112L-TDA0") (type "KiCad") (uri "${KIPRJMOD}/PCB 2025-2026/lib/112L_TDA0/KiCADv6/footprints.pretty") (options "") (descr ""))
+	(lib (name "GTF4P17131HR") (type "KiCad") (uri "/home/redrileyp/Downloads/GTF4P17131HR") (options "") (descr ""))
 )
