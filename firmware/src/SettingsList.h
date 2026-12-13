@@ -305,13 +305,6 @@ size_t countBaseSettings();
 // run at load time, so the base list keeps these keys persisted.
 inline bool isHiddenOnDevice(const SettingInfo& s) {
   switch (s.nameId) {
-#if FREEINK_DEVICE_OSHE_READER
-    case StrId::STR_SHORT_PWR_BTN:
-    case StrId::STR_SIDE_BTN_LAYOUT:
-    case StrId::STR_SIDE_BTN_FOLLOW_ORIENTATION:
-    case StrId::STR_FRONT_BTN_FOLLOW_ORIENTATION:
-      return true;  // The center key and side page buttons have fixed roles.
-#endif
     // Frontlit and lightless variants of a board share one binary (EEGO A4);
     // presence is the I2C probe result from Frontlight.begin(). The slide
     // switch's position owns its bound function (the light at boot too).

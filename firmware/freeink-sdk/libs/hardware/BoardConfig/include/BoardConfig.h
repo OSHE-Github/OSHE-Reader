@@ -99,15 +99,18 @@
 #ifndef FREEINK_DEVICE_E1001
 #define FREEINK_DEVICE_E1001 0
 #endif
+#ifndef FREEINK_DEVICE_OSHE
+#define FREEINK_DEVICE_OSHE 0
+#endif
 
 // --- 2) Coherence: exactly one MCU family, at least one device ---------------
 #if !(FREEINK_DEVICE_X4 || FREEINK_DEVICE_X3 || FREEINK_DEVICE_X4PRO || FREEINK_DEVICE_X4CLASSIC || FREEINK_DEVICE_M5 || \
       FREEINK_DEVICE_MURPHY || FREEINK_DEVICE_SILKSCREEN || FREEINK_DEVICE_LILYGO || FREEINK_DEVICE_M5PAPER ||               \
       FREEINK_DEVICE_STICKY || FREEINK_DEVICE_PAPERMONO || FREEINK_DEVICE_PAPERS3 || FREEINK_DEVICE_MURPHY_M4 ||         \
       FREEINK_DEVICE_EEGO_A4 || FREEINK_DEVICE_ONEPAGE || FREEINK_DEVICE_WS397 || FREEINK_DEVICE_METALIO_EINK4 || \
-      FREEINK_DEVICE_PICCO || FREEINK_DEVICE_E1001)
+      FREEINK_DEVICE_PICCO || FREEINK_DEVICE_E1001 || FREEINK_DEVICE_OSHE)
 #error \
-    "FreeInk: no device selected. Pass at least one -DFREEINK_DEVICE_<NAME> (X4, X3, X4PRO, X4CLASSIC, M5, MURPHY, SILKSCREEN, LILYGO, M5PAPER, STICKY, PAPERMONO, PAPERS3, MURPHY_M4, EEGO_A4, ONEPAGE, WS397, METALIO_EINK4, PICCO, E1001) in your build env — see platformio.sample.ini."
+    "FreeInk: no device selected. Pass at least one -DFREEINK_DEVICE_<NAME> (X4, X3, X4PRO, X4CLASSIC, M5, MURPHY, SILKSCREEN, LILYGO, M5PAPER, STICKY, PAPERMONO, PAPERS3, MURPHY_M4, EEGO_A4, ONEPAGE, WS397, METALIO_EINK4, PICCO, E1001, OSHE) in your build env — see platformio.sample.ini."
 #endif
 // Each device belongs to one MCU family; a binary targets exactly one. X3/X4 are
 // ESP32-C3; M5 PaperColor/Murphy/Silkscreen/LilyGo are ESP32-S3; M5Paper v1.1 is the
@@ -119,7 +122,7 @@
   (FREEINK_DEVICE_M5 || FREEINK_DEVICE_MURPHY || FREEINK_DEVICE_SILKSCREEN || FREEINK_DEVICE_LILYGO ||        \
    FREEINK_DEVICE_STICKY || FREEINK_DEVICE_X4PRO || FREEINK_DEVICE_X4CLASSIC || FREEINK_DEVICE_PAPERMONO ||  \
    FREEINK_DEVICE_PAPERS3 || FREEINK_DEVICE_MURPHY_M4 || FREEINK_DEVICE_EEGO_A4 || FREEINK_DEVICE_WS397 || FREEINK_DEVICE_METALIO_EINK4 || \
-   FREEINK_DEVICE_PICCO || FREEINK_DEVICE_E1001)
+   FREEINK_DEVICE_PICCO || FREEINK_DEVICE_E1001 || FREEINK_DEVICE_OSHE)
 #define FREEINK_MCU_ESP32 (FREEINK_DEVICE_M5PAPER)
 #if (FREEINK_MCU_C3 + FREEINK_MCU_C61 + FREEINK_MCU_S3 + FREEINK_MCU_ESP32) != 1
 #error \
@@ -135,7 +138,7 @@
 // references — see docs/xteink-x4pro-support.md.
 #if FREEINK_DEVICE_X4 || FREEINK_DEVICE_SILKSCREEN || FREEINK_DEVICE_STICKY || FREEINK_DEVICE_X4PRO || \
     FREEINK_DEVICE_X4CLASSIC || FREEINK_DEVICE_MURPHY_M4 || FREEINK_DEVICE_ONEPAGE || FREEINK_DEVICE_WS397 || FREEINK_DEVICE_METALIO_EINK4 || \
-    FREEINK_DEVICE_PICCO
+    FREEINK_DEVICE_PICCO || FREEINK_DEVICE_OSHE
 #define FREEINK_DRIVER_SSD1677 1
 #else
 #define FREEINK_DRIVER_SSD1677 0
@@ -278,7 +281,7 @@
 // FrontlightManager I2C backend drives it.
 #define FREEINK_CAP_FRONTLIGHT                                                                        \
   (FREEINK_DEVICE_SILKSCREEN || FREEINK_DEVICE_MURPHY || FREEINK_DEVICE_LILYGO || FREEINK_DEVICE_X4PRO || \
-   FREEINK_DEVICE_PAPERMONO || FREEINK_DEVICE_MURPHY_M4 || FREEINK_DEVICE_EEGO_A4 || FREEINK_DEVICE_PICCO)
+   FREEINK_DEVICE_PAPERMONO || FREEINK_DEVICE_MURPHY_M4 || FREEINK_DEVICE_EEGO_A4 || FREEINK_DEVICE_PICCO || FREEINK_DEVICE_OSHE)
 #endif
 // Warm/cool color-temperature frontlight: a second warm PWM channel on top of
 // the brightness one (FrontlightConfig::gpioWarm). Sub-capability of
@@ -493,6 +496,7 @@ enum class Board : uint8_t {
                 // capacitive touch, 2-ch I2C frontlight, 4-bit SDMMC, ADC battery. RE'd from retail
                 // firmware.
   SeeedE1001,   // Seeed reTerminal E1001: ESP32-S3, UC8179 7.5" 800x480 SPI panel, 3 keys, microSD over SPI
+  Oshe,         // OSHE Reader: ESP32-S3, SSD1677 800x480 SPI panel, 5 GPIO keys, microSD on the shared SPI bus, PWM frontlight
   DeLink [[deprecated("renamed to Board::Silkscreen")]] = Silkscreen,
 };
 
@@ -2196,6 +2200,50 @@ constexpr BoardProfile ONEPAGE = {
 static_assert(ONEPAGE.displayWidth / 8 * ONEPAGE.displayHeight == 48000,
               "OnePage framebuffer must be 48,000 bytes (800/8 x 480)");
 
+// --- OSHE Reader — ESP32-S3-WROOM-1, GDEY0426T82-FL01C (SSD1677 800x480) + PWM frontlight ---
+// Pins come from the board netlist (OSHE-Reader-PCB.net).
+//   * Display: 4-wire SPI (BS1 tied to GND). SCLK12 MOSI11 CS10 are the S3's native FSPI pins; DC9 RST48 BUSY47.
+//     The panel rail is always on (no power switch).
+//   * microSD: SPI on the display's bus (SCLK12 MOSI11, MISO13, CS14). No SDMMC.
+//   * Keys: five active-low GPIO buttons with external 10k pull-ups. The power key is Home (GPIO8, an RTC pad, so
+//     it wakes deep sleep). No left/right keys. The right-hand pair turns pages, the left-hand pair is
+//     select/back:
+//       up=TR GPIO5   down=BR GPIO4   confirm=TL GPIO6   back=BL GPIO7   power=Home GPIO8
+//   * Battery: BQ25616 charger with BAT/STAT/PG not wired to any GPIO, so there is no battery or USB telemetry
+//     (batteryAdc/usbDetect unassigned; the level reads 0%). Its /CE is on GPIO1, active-low.
+//   * Frontlight: GPIO15 PWMs the TPS923610 ADIM pin (duty = LED current; ADIM low > 2.5 ms shuts the driver down).
+//     GPIO16 COLOR_SEL (warm/cool string select, 100k pulldown) is not driven: no select-pin topology exists yet.
+//   * Not driven: charger OTG GPIO2, LED_MONIT GPIO17, UART/JTAG headers.
+// Orientation ships NO_FLIP. If the image is upside down on first flash, change it to ROTATE_180 here.
+constexpr BoardProfile OSHE_READER = {
+    Board::Oshe,
+    "oshe",
+    InputStyle::DigitalButtons,
+    DisplayController::SSD1677,
+    800,
+    480,
+    {12, 11, 10, 9, 48, 47, PIN_UNASSIGNED},  // SCLK MOSI CS DC RST BUSY
+    20000000,                                 // displaySpiHz
+    {12, 13, 11, 14, PIN_UNASSIGNED, false, 10000000},  // SD on the display bus: SCLK MISO MOSI CS; 20 MHz gave bad read tokens
+    // {back, confirm, left, right, up, down, power, powerActiveHigh}
+    {7, 6, PIN_UNASSIGNED, PIN_UNASSIGNED, 5, 4, 8, false},
+    PIN_UNASSIGNED,  // batteryAdc: BAT is not wired to the ESP32
+    PIN_UNASSIGNED,  // batteryChargeStatus: STAT only drives an LED
+    2.0f,
+    PIN_UNASSIGNED,  // usbDetect: VBUS is not wired to the ESP32
+    NO_TOUCH,
+    {15, 20000, 8, true},  // frontlight: PWM on TPS923610 ADIM, 20 kHz, 8-bit, active-high
+    NO_AUDIO,
+    NO_LEDS,
+    NO_FLIP,
+    NO_SDMMC,
+    NO_GAUGE,
+    NO_MIC,
+    NO_SENSORS,
+    1.0f,  // uiScale: buttons only
+    // Power: latch0, latch1, chargeEnable (BQ25616 /CE on GPIO1, active-low)
+    {PIN_UNASSIGNED, PIN_UNASSIGNED, 1, false}};
+
 // Largest framebuffer (bytes) over the devices compiled into this build, derived
 // from the profiles above. The display facade sizes its static framebuffer to
 // this so one binary holds whichever panel is runtime-selected; a single-device
@@ -2223,7 +2271,8 @@ constexpr uint32_t MAX_FRAMEBUFFER_BYTES = cmax(
                         cmax(FREEINK_DEVICE_WS397 ? panelBytes(WS_EPAPER_397) : 0u,
                              cmax(FREEINK_DEVICE_METALIO_EINK4 ? panelBytes(METALIO_EINK4) : 0u,
                                   cmax(FREEINK_DEVICE_PICCO ? panelBytes(PICCO) : 0u,
-                                       FREEINK_DEVICE_E1001 ? panelBytes(SEEED_E1001) : 0u))))))));
+                                       cmax(FREEINK_DEVICE_E1001 ? panelBytes(SEEED_E1001) : 0u,
+                                            FREEINK_DEVICE_OSHE ? panelBytes(OSHE_READER) : 0u)))))))));
 
 // Compile-time default device — the profile ACTIVE starts as. With a single
 // device in the build this is the only device; with several same-MCU devices it
@@ -2232,6 +2281,8 @@ constexpr uint32_t MAX_FRAMEBUFFER_BYTES = cmax(
 constexpr BoardProfile DEFAULT_DEVICE = METALIO_EINK4;
 #elif FREEINK_DEVICE_E1001
 constexpr BoardProfile DEFAULT_DEVICE = SEEED_E1001;
+#elif FREEINK_DEVICE_OSHE
+constexpr BoardProfile DEFAULT_DEVICE = OSHE_READER;
 #elif FREEINK_DEVICE_WS397
 constexpr BoardProfile DEFAULT_DEVICE = WS_EPAPER_397;
 #elif FREEINK_DEVICE_PICCO
@@ -2319,6 +2370,7 @@ FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_ONEPAGE, ONEPAGE);
 FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_METALIO_EINK4, METALIO_EINK4);
 FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_WS397, WS_EPAPER_397);
 FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_PICCO, PICCO);
+FREEINK_CHECK_TOUCH_DRIVER(FREEINK_DEVICE_OSHE, OSHE_READER);
 FREEINK_CHECK_TOUCH_DRIVER(1, DEFAULT_DEVICE);  // a device missing above still boots as this
 #undef FREEINK_CHECK_TOUCH_DRIVER
 #endif
@@ -2434,6 +2486,11 @@ inline bool selectDevice(Board which) {
       ACTIVE = SEEED_E1001;
       break;
 #endif
+#if FREEINK_DEVICE_OSHE
+    case Board::Oshe:
+      ACTIVE = OSHE_READER;
+      break;
+#endif
     default:
       return false;
   }
@@ -2461,6 +2518,7 @@ inline bool isOnePage() { return ACTIVE.board == Board::OnePage; }
 inline bool isWsEpaper397() { return ACTIVE.board == Board::WsEpaper397; }
 inline bool isPicco() { return ACTIVE.board == Board::Picco; }
 inline bool isSeeedE1001() { return ACTIVE.board == Board::SeeedE1001; }
+inline bool isOshe() { return ACTIVE.board == Board::Oshe; }
 inline bool hasTouch() { return ACTIVE.touch.controller != TouchController::None; }
 inline bool hasHomeKey() { return ACTIVE.touch.hasHomeKey; }
 // Front Left/Right keys. Their absence means a side rocker (three side keys +

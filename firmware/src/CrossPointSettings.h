@@ -462,25 +462,17 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Every board offers a power double-click action except those whose power
   // button is also Confirm.
   static bool hasPowerDoubleClick() {
-#if FREEINK_DEVICE_OSHE_READER
-    return false;
-#else
     return BoardConfig::ACTIVE.inputStyle != BoardConfig::InputStyle::DigitalConfirmPowerHold;
-#endif
   }
   // Frontlight toggle where it shipped enabled; off elsewhere, so a single
   // click has no double-click wait unless the user picks an action.
   static uint8_t defaultDoublePwrBtn() {
-    return (BoardConfig::isX4Pro() || BoardConfig::isEegoA4()) ? PWR_FRONTLIGHT : IGNORE;
+    return (BoardConfig::isX4Pro() || BoardConfig::isEegoA4() || BoardConfig::isOshe()) ? PWR_FRONTLIGHT : IGNORE;
   }
   uint16_t getPowerButtonDuration() const {
-#if FREEINK_DEVICE_OSHE_READER
-    return BoardConfig::OSHE_POWER_HOLD_MS - 1;  // PowerButtonInput uses a strict comparison.
-#else
     if (shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::SLEEP) return 10;
     // EEGO A4: the hold must last 400 ms longer.
     return PowerButtonInput::LONG_PRESS_MS + (BoardConfig::isEegoA4() ? 400 : 0);
-#endif
   }
   int getReaderFontId() const;
   // The reader font nearest pointSize (an SD family has one size).

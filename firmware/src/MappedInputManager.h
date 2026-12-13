@@ -186,10 +186,6 @@ class MappedInputManager {
   mutable RemoteButtonInput remoteInput;
   mutable HomeButtonInput homeButtonInput;
   mutable PowerButtonInput powerButtonInput;
-#if FREEINK_DEVICE_OSHE_READER
-  enum class CenterClick : uint8_t { None, Confirm, Back };
-  mutable CenterClick centerClick = CenterClick::None;
-#endif
   mutable PowerButtonClickInput powerButtonClickInput;
   mutable bool powerSingleClickFrame = false;
   mutable bool powerSleepFrame = false;

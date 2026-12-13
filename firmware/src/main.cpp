@@ -29,9 +29,6 @@
 #include <builtinFonts/all.h>
 #endif
 #include <esp_heap_caps.h>
-#if FREEINK_DEVICE_OSHE_READER
-#include <esp_psram.h>
-#endif
 #include <esp_wifi.h>
 #include <time.h>
 
@@ -649,9 +646,6 @@ void enterDeepSleep(bool fromTimeout = false) {
   halTiltSensor.deepSleep();
   display.deepSleep();
   Storage.prepareForDeepSleep();
-#if FREEINK_DEVICE_OSHE_READER
-  Frontlight.prepareForDeepSleep();
-#endif
   LOG_DBG("MAIN", "Entering deep sleep");
 
   powerManager.startDeepSleep(gpio, wakeOnHeldButton);
@@ -752,16 +746,9 @@ void setup() {
   // boot — but defer the sleep-or-boot decision until SETTINGS is loaded below:
   // click-to-wake is a setting, and an X4 battery power-off cuts all power, so
   // only SD state survives to the next boot.
-#if FREEINK_DEVICE_OSHE_READER
-  constexpr unsigned long WAKE_HOLD_MS = BoardConfig::OSHE_POWER_HOLD_MS;
-#else
   constexpr unsigned long WAKE_HOLD_MS = PowerButtonInput::LONG_PRESS_MS;
-#endif
   const bool wakeHoldVerified =
       wakeupReason != HalGPIO::WakeupReason::PowerButton || gpio.verifyPowerButtonWakeup(WAKE_HOLD_MS);
-#if FREEINK_DEVICE_OSHE_READER
-  if (!wakeHoldVerified) powerManager.startDeepSleep(gpio);
-#endif
 
   // X4 Pro and X4 Classic both map BTN_UP to GPIO0 — an ESP32-S3 boot strap — so
   // gate recovery on the non-strap Down key (GPIO7) to avoid a stuck-in-recovery loop.
@@ -778,10 +765,6 @@ void setup() {
   LOG_INF("MAIN", "Hardware detect: %s", gpio.deviceIsX3() ? "X3" : "X4");
 #else
   LOG_INF("MAIN", "Device: %s", BoardConfig::ACTIVE.name);
-#endif
-#if FREEINK_DEVICE_OSHE_READER
-  LOG_INF("MAIN", "Detected flash: %lu bytes, PSRAM: %lu bytes", static_cast<unsigned long>(ESP.getFlashChipSize()),
-          static_cast<unsigned long>(esp_psram_get_size()));
 #endif
 
   // SD Card Initialization
@@ -1225,12 +1208,7 @@ void loop() {
 
   static bool screenshotButtonsReleased = true;
   static bool screenshotComboActive = false;
-  bool screenshotPowerHeld = gpio.isPressed(HalGPIO::BTN_POWER);
-#if FREEINK_DEVICE_OSHE_READER
-  screenshotPowerHeld = screenshotPowerHeld && gpio.getPowerButtonHeldTime() >= BoardConfig::OSHE_POWER_HOLD_MS &&
-                        !mappedInputManager.suppressPowerAfterRestart();
-#endif
-  if (screenshotPowerHeld && gpio.isPressed(HalGPIO::BTN_DOWN)) {
+  if (gpio.isPressed(HalGPIO::BTN_POWER) && gpio.isPressed(HalGPIO::BTN_DOWN)) {
     mappedInputManager.resetPowerButtonInput();
     screenshotComboActive = true;
     if (screenshotButtonsReleased) {

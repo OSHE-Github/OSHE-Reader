@@ -114,23 +114,6 @@ use the [normal build command](#build).
 pio run --target upload
 ```
 
-### OSHE Reader
-
-Build the OSHE firmware from source and select the same environment when uploading.
-
-```sh
-pio run -e oshe_reader
-pio run -e oshe_reader -t upload
-```
-
-Check the module marking for ESP32-S3-WROOM-1-N16R8 with 16 MB flash and
-8 MB octal PSRAM. At 115200 baud the startup log should report 16,777,216
-bytes of flash and 8,388,608 bytes of PSRAM. Before using the build, open an
-EPUB from microSD, test page turns in all four
-orientations, and check both full and partial refreshes. Test each
-[button gesture](../controls.md) and confirm that the frontlight turns off
-when the reader sleeps. The PCB stays powered in deep sleep.
-
 ## First checks before opening a PR
 
 ```sh

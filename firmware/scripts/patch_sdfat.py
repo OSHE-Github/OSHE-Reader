@@ -75,21 +75,22 @@ def apply_patches(project_dir, dependency_dir):
         current = digest(target)
         if current not in (upstream, patched):
             raise RuntimeError("Unrecognized SdFat source: " + relative)
-        patch = (project / "scripts" / "sdfat_patches" / name).read_bytes().replace(b"\r\n", b"\n")
+        patch = project / "scripts" / "sdfat_patches" / name
         # Validate the entire set before changing any dependency files.
         command = ["git", "apply", "--check"]
         if current == patched:
             command.append("--reverse")
-        result = subprocess.run(command, cwd=dependency, env=process_env, input=patch, capture_output=True)
+        result = subprocess.run(command + [str(patch)], cwd=dependency,
+                                env=process_env, capture_output=True, text=True)
         if result.returncode:
-            raise RuntimeError("SdFat patch does not apply: " + name + "\n" + result.stderr.decode(errors="replace"))
+            raise RuntimeError("SdFat patch does not apply: " + name + "\n" + result.stderr)
         if current == upstream:
-            pending.append((name, patch, target, patched))
-    for name, patch, target, expected in pending:
-        subprocess.run(["git", "apply"], cwd=dependency, env=process_env, input=patch, check=True)
+            pending.append((patch, target, patched))
+    for patch, target, expected in pending:
+        subprocess.run(["git", "apply", str(patch)], cwd=dependency, env=process_env, check=True)
         if digest(target) != expected:
             raise RuntimeError("Unexpected patched SdFat source: " + target.name)
-        print("Applied SdFat patch: " + name)
+        print("Applied SdFat patch: " + patch.name)
 
 
 def patch_selected_dependency(env):

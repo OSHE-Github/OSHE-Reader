@@ -13,13 +13,6 @@ options depend on the device.
 On OnePage, the front buttons are Back, Left, Right, and Confirm from left to
 right. The remapping preview follows this order.
 
-On OSHE Reader, the left buttons move Up and Down. While reading, upper right
-turns to the next page and lower right turns to the previous page. Tap the
-center button to select. For a Hold Select shortcut, hold it and release it
-before two seconds. To go Back, hold it for two seconds and release it before
-three seconds. Hold it for three seconds to sleep or wake the reader. Toggle
-the frontlight in the reader menu.
-
 **Page turn long press** is shared by Front buttons and Side buttons. Changing it
 in either group changes the same setting.
 

@@ -14,33 +14,18 @@
 
 namespace fui = freeink::ui;
 
-#if FREEINK_DEVICE_OSHE_READER
-namespace {
-constexpr unsigned long CENTER_BACK_HOLD_MS = 2000;
-}
-#endif
-
 void MappedInputManager::update(const bool deferHomeButtonAction) const {
   remoteInput.reset();
   gpio.update();
   const bool powerHeld = gpio.isPressed(HalGPIO::BTN_POWER);
   const bool powerReleased = gpio.wasReleased(HalGPIO::BTN_POWER);
-  const unsigned long powerHeldMs = (powerHeld || powerReleased) ? gpio.getPowerButtonHeldTime() : 0;
-#if FREEINK_DEVICE_OSHE_READER
-  centerClick = CenterClick::None;
-  if (powerReleased && !powerButtonInput.suppressesHold() && powerHeldMs < BoardConfig::OSHE_POWER_HOLD_MS) {
-    centerClick = powerHeldMs >= CENTER_BACK_HOLD_MS ? CenterClick::Back : CenterClick::Confirm;
-  }
-  powerButtonInput.update(isPowerHeld(), powerReleased && centerClick == CenterClick::None, powerHeldMs,
-                          SETTINGS.getPowerButtonDuration());
-#else
   const bool sharedConfirmRelease =
       BoardConfig::ACTIVE.inputStyle == BoardConfig::InputStyle::DigitalConfirmPowerHold &&
       gpio.wasReleased(HalGPIO::BTN_CONFIRM);
   // Shared keys are physically held before the SDK emits logical Power.
-  powerButtonInput.update(isPowerHeld(), powerReleased || sharedConfirmRelease, powerHeldMs,
+  powerButtonInput.update(isPowerHeld(), powerReleased || sharedConfirmRelease,
+                          (powerHeld || powerReleased) ? gpio.getPowerButtonHeldTime() : 0,
                           SETTINGS.getPowerButtonDuration());
-#endif
   const bool pagePressed =
       SETTINGS.vibration == CrossPointSettings::VIBRATION_TOUCH_PAGE && gpio.wasCapacitivePagePressed();
   HalHaptics::feedback(SETTINGS.vibration != CrossPointSettings::VIBRATION_OFF, pagePressed, SETTINGS.hapticIntensity);
@@ -145,13 +130,9 @@ void MappedInputManager::update(const bool deferHomeButtonAction) const {
 }
 
 bool MappedInputManager::isNavDirectionSwapped() const {
-#if FREEINK_DEVICE_OSHE_READER
-  return false;
-#else
   const auto orientation = renderer.getOrientation();
   return (gpio.hasTouch() || SETTINGS.frontButtonFollowOrientation) &&
          (orientation == GfxRenderer::PortraitInverted || orientation == GfxRenderer::LandscapeCounterClockwise);
-#endif
 }
 
 bool MappedInputManager::areSidePageButtonsSwapped() const {
@@ -194,25 +175,12 @@ MappedInputManager::Button MappedInputManager::mapScreenDirection(const Button b
       return button;
   }
 
-#if FREEINK_DEVICE_OSHE_READER
-  constexpr uint8_t orientation = 0;
-#else
   const uint8_t orientation =
       SETTINGS.frontButtonFollowOrientation ? static_cast<uint8_t>(renderer.getOrientation()) : 0;
-#endif
   return directions[orientation][direction];
 }
 
 bool MappedInputManager::mapButton(const Button button, bool (HalGPIO::*fn)(uint8_t) const) const {
-#if FREEINK_DEVICE_OSHE_READER
-  if (button == Button::Back || button == Button::Confirm) {
-    const auto click = button == Button::Back ? CenterClick::Back : CenterClick::Confirm;
-    return centerClick == click && (fn == &HalGPIO::wasPressed || fn == &HalGPIO::wasReleased);
-  }
-  if (button == Button::Left || button == Button::PageBack) return (gpio.*fn)(HalGPIO::BTN_LEFT);
-  if (button == Button::Right || button == Button::PageForward) return (gpio.*fn)(HalGPIO::BTN_RIGHT);
-  if (button == Button::Power) return false;
-#endif
   const auto sideLayout = SETTINGS.sideButtonLayout;
 
   switch (button) {
@@ -521,14 +489,6 @@ bool MappedInputManager::wasReleased(const Button button) const {
 }
 
 bool MappedInputManager::wasLongPressed(const Button button, const unsigned long thresholdMs) const {
-#if FREEINK_DEVICE_OSHE_READER
-  if (button == Button::Confirm && centerClick == CenterClick::Confirm &&
-      gpio.getPowerButtonHeldTime() >= thresholdMs) {
-    // The shared key's gesture is resolved on release, so consume this frame's click.
-    centerClick = CenterClick::None;
-    return true;
-  }
-#endif
   if (!isPressed(button)) return false;
   const uint16_t bit = 1u << static_cast<uint8_t>(button);
   if ((longPressFiredButtons & bit) != 0 || getHeldTime() < thresholdMs) return false;
@@ -559,10 +519,6 @@ bool MappedInputManager::consumeSuppressedRelease() const {
 bool MappedInputManager::isPressed(const Button button) const { return mapButton(button, &HalGPIO::isPressed); }
 
 unsigned long MappedInputManager::getHeldTime() const {
-#if FREEINK_DEVICE_OSHE_READER
-  if (centerClick == CenterClick::Back) return gpio.getPowerButtonHeldTime() - CENTER_BACK_HOLD_MS;
-  if (centerClick == CenterClick::Confirm) return gpio.getPowerButtonHeldTime();
-#endif
   // A mapped action has its own meaning, independent of the contact duration.
   if (hasRemoteClick() || homeAction != HomeButtonAction::Ignore) return 0;
   if (!gpio.wasAnyPressed() && !gpio.wasAnyReleased() && touchHeldOverrideValid &&
@@ -597,9 +553,6 @@ MappedInputManager::Labels MappedInputManager::mapDirectionalLabels(const char* 
 
 MappedInputManager::Labels MappedInputManager::mapFrontLabels(const char* back, const char* confirm, const char* left,
                                                               const char* right) const {
-#if FREEINK_DEVICE_OSHE_READER
-  return {back, confirm, left, right};
-#else
   // Build the label order based on the configured hardware mapping.
   auto labelForHardware = [&](uint8_t hw) -> const char* {
     // Compare against configured logical roles and return the matching label.
@@ -621,7 +574,6 @@ MappedInputManager::Labels MappedInputManager::mapFrontLabels(const char* back, 
   const auto buttons = frontButtonsInPhysicalOrder();
   return {labelForHardware(buttons[0]), labelForHardware(buttons[1]), labelForHardware(buttons[2]),
           labelForHardware(buttons[3])};
-#endif
 }
 
 std::array<uint8_t, 4> MappedInputManager::frontButtonsInPhysicalOrder() {

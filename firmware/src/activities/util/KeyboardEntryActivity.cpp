@@ -707,21 +707,16 @@ void KeyboardEntryActivity::loop() {
 
   const fui::KeyboardKey* selKey = selectedKey();
   const bool selectedDel = selKey && selKey->value == fui::QWERTY_KEY_BACKSPACE;
-  const bool confirmHoldActionReady =
-#if FREEINK_DEVICE_OSHE_READER
-      mappedInput.wasReleased(MappedInputManager::Button::Confirm);
-#else
-      mappedInput.isPressed(MappedInputManager::Button::Confirm);
-#endif
 
-  if (confirmHeld && !confirmLongHandled && confirmHoldActionReady && mappedInput.getHeldTime() > DEL_LONG_PRESS_MS &&
-      selectedDel) {
+  if (confirmHeld && !confirmLongHandled && mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
+      mappedInput.getHeldTime() > DEL_LONG_PRESS_MS && selectedDel) {
     clearAllOrAltOnSelected();
     confirmLongHandled = true;
     requestUpdate();
   }
 
-  if (confirmHeld && !confirmLongHandled && confirmHoldActionReady && mappedInput.getHeldTime() > LONG_PRESS_MS) {
+  if (confirmHeld && !confirmLongHandled && mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
+      mappedInput.getHeldTime() > LONG_PRESS_MS) {
     if (!selectedDel && clearAllOrAltOnSelected()) {
       requestUpdate();
       confirmLongHandled = true;

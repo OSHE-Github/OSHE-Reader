@@ -39,8 +39,8 @@
 #define CROSSPOINT_BOARD_NAME "delink"
 #elif FREEINK_DEVICE_ONEPAGE
 #define CROSSPOINT_BOARD_NAME "onepage"
-#elif FREEINK_DEVICE_OSHE_READER
-#define CROSSPOINT_BOARD_NAME "oshe_reader"
+#elif FREEINK_DEVICE_OSHE
+#define CROSSPOINT_BOARD_NAME "oshe"
 #else
 #error "FirmwareBoardTag: no FREEINK_DEVICE_* flag set; cannot derive board name"
 #endif
