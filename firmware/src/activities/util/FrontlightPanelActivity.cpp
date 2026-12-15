@@ -1,6 +1,7 @@
 #include "FrontlightPanelActivity.h"
 
 #include <BlePageTurner.h>
+#include <BoardConfig.h>
 #include <FreeInkUIIcon.h>
 #include <GfxRenderer.h>
 #include <HalFrontlight.h>
@@ -42,6 +43,21 @@ constexpr int16_t kQuickIconSize = 32;
 // One percent per press, on the -/+ buttons and on the physical Left/Right keys
 // alike (both repeat while held), so a level can be set exactly.
 constexpr int BRIGHTNESS_STEP = 1;
+
+// Side-key brightness steps (boards with no Left/Right keys): a lone tap moves 2 %; another tap, or the
+// hold repeat, within 600 ms of the previous step moves 5 %, so a big change takes only a few taps.
+constexpr int WARMTH_SIDE_KEY_STEP = 10;
+
+// Side-key boards that also mix warmth: Confirm chooses which slider Up/Down move.
+bool sideKeysChooseSlider() { return !BoardConfig::hasHorizontalKeys() && Frontlight.hasColorTemperature(); }
+
+int sideKeyBrightnessStep() {
+  static unsigned long lastStepMs = 0;
+  const unsigned long now = millis();
+  const bool quick = lastStepMs != 0 && now - lastStepMs < 600;
+  lastStepMs = now;
+  return quick ? 5 : 2;
+}
 // The dimmest setting is 1%, not 0: turning the light off is what the lamp
 // button next to the slider is for, so a 0% "on" level would only be a second,
 // worse way to reach the same place.
@@ -273,7 +289,14 @@ void FrontlightPanelActivity::loop() {
   }
   if (!Frontlight.present()) return;
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-    if (!slideSwitchOwnsLight()) toggleLight();
+    if (slideSwitchOwnsLight()) return;
+    // Side-key boards can't touch the sliders: Confirm switches which one Up/Down adjust.
+    if (sideKeysChooseSlider()) {
+      sideKeysAdjustWarmth = !sideKeysAdjustWarmth;
+      requestUpdate();
+      return;
+    }
+    toggleLight();
     return;
   }
 
@@ -281,6 +304,23 @@ void FrontlightPanelActivity::loop() {
                                        [this] { adjustBrightness(-BRIGHTNESS_STEP); });
   buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Right},
                                        [this] { adjustBrightness(BRIGHTNESS_STEP); });
+  // Boards with no Left/Right keys (side keys only) step brightness with Up/Down instead.
+  if (!BoardConfig::hasHorizontalKeys()) {
+    buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Up}, [this] {
+      if (sideKeysAdjustWarmth) {
+        adjustWarmth(WARMTH_SIDE_KEY_STEP);
+      } else {
+        adjustBrightness(sideKeyBrightnessStep());
+      }
+    });
+    buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Down}, [this] {
+      if (sideKeysAdjustWarmth) {
+        adjustWarmth(-WARMTH_SIDE_KEY_STEP);
+      } else {
+        adjustBrightness(-sideKeyBrightnessStep());
+      }
+    });
+  }
 }
 
 int FrontlightPanelActivity::computePanelBottom() const {
@@ -377,10 +417,17 @@ void FrontlightPanelActivity::buildPanelScreen(UiScreen& screen) {
   }
 
   if (Frontlight.present()) {
-    addSliderRow(screen, tr(STR_BRIGHTNESS), brightness, ACTION_BRIGHTNESS, ACTION_BRIGHTNESS_STEP,
+    // On side-key boards a "> " marks the slider Up/Down currently move (Confirm switches it).
+    const bool mark = sideKeysChooseSlider();
+    char brightnessLabel[48];
+    char warmthLabel[48];
+    snprintf(brightnessLabel, sizeof(brightnessLabel), "%s%s", mark && !sideKeysAdjustWarmth ? "> " : "",
+             tr(STR_BRIGHTNESS));
+    snprintf(warmthLabel, sizeof(warmthLabel), "%s%s", mark && sideKeysAdjustWarmth ? "> " : "", tr(STR_WARMTH));
+    addSliderRow(screen, brightnessLabel, brightness, ACTION_BRIGHTNESS, ACTION_BRIGHTNESS_STEP,
                  /*showToggle=*/!slideSwitchOwnsLight());
     if (Frontlight.hasColorTemperature()) {
-      addSliderRow(screen, tr(STR_WARMTH), warmth, ACTION_WARMTH, ACTION_WARMTH_STEP, /*showToggle=*/false);
+      addSliderRow(screen, warmthLabel, warmth, ACTION_WARMTH, ACTION_WARMTH_STEP, /*showToggle=*/false);
     }
     screen.spacer(theme.spaceSm);
   }

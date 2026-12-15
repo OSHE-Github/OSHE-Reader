@@ -117,7 +117,8 @@ class FrontlightManager {
 #endif
 #if FREEINK_CAP_WARMLIGHT
     return BoardConfig::ACTIVE.frontlight.gpio != BoardConfig::PIN_UNASSIGNED &&
-           BoardConfig::ACTIVE.frontlight.gpioWarm != BoardConfig::PIN_UNASSIGNED;
+           (BoardConfig::ACTIVE.frontlight.gpioWarm != BoardConfig::PIN_UNASSIGNED ||
+            BoardConfig::ACTIVE.frontlight.colorSelect != BoardConfig::PIN_UNASSIGNED);
 #else
     return false;  // no warm-channel board in this build (FREEINK_CAP_WARMLIGHT=0)
 #endif
@@ -172,4 +173,5 @@ class FrontlightManager {
   uint32_t _lastTotalDuty = 0;
   uint8_t _lastBrightness = 50;
   uint8_t _warmPercent = 50;  // neutral by default
+  int8_t _colorSelLevel = -1;  // frontlight.colorSelect state: -1 unknown, 0 LOW, 1 HIGH, 2 mixing (PWM)
 };

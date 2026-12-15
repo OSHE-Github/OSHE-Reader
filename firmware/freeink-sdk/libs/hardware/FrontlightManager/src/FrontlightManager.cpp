@@ -84,6 +84,12 @@ void pm1FrontlightWrite(uint32_t pct) {
 // user on a frontlight board takes these (the Buzzer uses the 3.x gpio-keyed API).
 constexpr uint8_t LEDC_CH_COOL = 0;
 constexpr uint8_t LEDC_CH_WARM = 1;
+// Colour-select mixing (FrontlightConfig::colorSelect): the select line is PWMed so the time split between
+// the two strings sets the warm/cool mix. 25 kHz is above hearing: at 500 Hz the load step on every switch
+// made the output capacitor and inductor whine (bench, OSHE). At this rate the driver's output does not
+// re-slew per switch, so the mix stays even only while the two strings' forward voltages are close.
+constexpr uint32_t kColorSelHz = 25000;
+constexpr uint8_t kColorSelBits = 8;
 
 // Apply the board's output polarity to a logical 0..full LED duty.
 uint32_t physicalDuty(uint32_t logicalDuty, uint32_t full, bool activeHigh) {
@@ -247,6 +253,13 @@ void FrontlightManager::begin() {
   // frontlight is dead after the first sleep/wake cycle.
   releasePinHold(fl.gpio);
   releasePinHold(fl.gpioWarm);
+  if (fl.colorSelect >= 0) {
+    // Binary warm/cool select: start on the cool string, the line's pull-down default.
+    releasePinHold(fl.colorSelect);
+    pinMode(fl.colorSelect, OUTPUT);
+    digitalWrite(fl.colorSelect, LOW);
+    _colorSelLevel = 0;
+  }
 
   bool attachOk = attachChannel(fl.gpio, LEDC_CH_COOL, fl.pwmFrequency, fl.pwmResolutionBits);
   if (fl.gpioWarm != BoardConfig::PIN_UNASSIGNED) {
@@ -623,6 +636,32 @@ void FrontlightManager::apply() {
 
   const uint32_t full = maxDuty(fl.pwmResolutionBits);
   const bool dual = fl.gpioWarm != BoardConfig::PIN_UNASSIGNED;
+
+  // Colour select (one driver, two strings, one shared sense resistor): 0 % holds the line LOW (cool),
+  // 100 % holds it HIGH (warm), and anything between PWMs it so the strings alternate and their light
+  // mixes. Total current stays set by the shared sense resistor, so brightness and mix stay independent.
+  if (fl.colorSelect >= 0) {
+    const uint8_t w = _warmPercent;
+    if (w == 0 || w == 100) {
+      const int8_t want = w == 100 ? 1 : 0;
+      if (_colorSelLevel == 2) {
+        detachChannel(fl.colorSelect, LEDC_CH_WARM);
+        _colorSelLevel = -1;
+      }
+      if (_colorSelLevel != want) {
+        pinMode(fl.colorSelect, OUTPUT);
+        digitalWrite(fl.colorSelect, want ? HIGH : LOW);
+        _colorSelLevel = want;
+      }
+    } else {
+      if (_colorSelLevel != 2) {
+        if (attachChannel(fl.colorSelect, LEDC_CH_WARM, kColorSelHz, kColorSelBits)) _colorSelLevel = 2;
+      }
+      if (_colorSelLevel == 2) {
+        writeChannel(fl.colorSelect, LEDC_CH_WARM, (static_cast<uint32_t>(w) * maxDuty(kColorSelBits) + 50u) / 100u);
+      }
+    }
+  }
 
   // Convert brightness to PWM precision BEFORE splitting it between channels.
   // Splitting integer percentages first loses both fractional parts at low

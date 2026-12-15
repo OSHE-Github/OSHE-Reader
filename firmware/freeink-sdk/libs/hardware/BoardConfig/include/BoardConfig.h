@@ -290,7 +290,8 @@
 // the profile's gpioWarm stays the runtime truth (hasColorTemperature()).
 #ifndef FREEINK_CAP_WARMLIGHT
 #define FREEINK_CAP_WARMLIGHT \
-  (FREEINK_DEVICE_X4PRO || FREEINK_DEVICE_MURPHY_M4 || FREEINK_DEVICE_EEGO_A4 || FREEINK_DEVICE_PICCO)
+  (FREEINK_DEVICE_X4PRO || FREEINK_DEVICE_MURPHY_M4 || FREEINK_DEVICE_EEGO_A4 || FREEINK_DEVICE_PICCO || \
+   FREEINK_DEVICE_OSHE)
 #endif
 // USB Mass Storage ("USB Transfer" mode): exposes the SD card to a host over
 // USB-MSC. OPT-IN (default off), NOT board-derived, so a board enables it in
@@ -726,6 +727,10 @@ struct FrontlightConfig {
   //                     start level when turning on into the hold band).
   uint16_t minStartPermille = 0;
   uint16_t minHoldPermille = 0;
+  // Optional GPIO that picks which of two LED strings one driver feeds (OSHE: a select line into the
+  // two strings' return switches). LOW = cool, HIGH = warm; setColorTemperature() between 0 and 100 %
+  // PWMs the line to mix the strings. PIN_UNASSIGNED on every other board.
+  int8_t colorSelect = PIN_UNASSIGNED;
 };
 
 // I2C frontlight controller (LM3630A on the EEGO A4). The controller is driven
@@ -2212,7 +2217,7 @@ static_assert(ONEPAGE.displayWidth / 8 * ONEPAGE.displayHeight == 48000,
 //   * Battery: BQ25616 charger with BAT/STAT/PG not wired to any GPIO, so there is no battery or USB telemetry
 //     (batteryAdc/usbDetect unassigned; the level reads 0%). Its /CE is on GPIO1, active-low.
 //   * Frontlight: GPIO15 PWMs the TPS923610 ADIM pin (duty = LED current; ADIM low > 2.5 ms shuts the driver down).
-//     GPIO16 COLOR_SEL (warm/cool string select, 100k pulldown) is not driven: no select-pin topology exists yet.
+//     GPIO16 COLOR_SEL picks the string (LOW = cool, HIGH = warm; 100k pull-down) via frontlight.colorSelect.
 //   * Not driven: charger OTG GPIO2, LED_MONIT GPIO17, UART/JTAG headers.
 // Orientation ships NO_FLIP. If the image is upside down on first flash, change it to ROTATE_180 here.
 constexpr BoardProfile OSHE_READER = {
@@ -2232,7 +2237,10 @@ constexpr BoardProfile OSHE_READER = {
     2.0f,
     PIN_UNASSIGNED,  // usbDetect: VBUS is not wired to the ESP32
     NO_TOUCH,
-    {15, 20000, 8, true},  // frontlight: PWM on TPS923610 ADIM, 20 kHz, 8-bit, active-high
+    // frontlight: PWM on TPS923610 ADIM, 20 kHz, 8-bit, active-high. ADIM is also the driver's enable and needs
+    // one HIGH pulse of >= 40 us to start (TI SNVSCN8 tADIM_EN); a 20 kHz carrier's pulses are shorter at
+    // ordinary duty, so minStartPermille = 1000 holds ADIM fully HIGH for the 30 ms turn-on kick first.
+    {15, 20000, 8, true, PIN_UNASSIGNED, false, 1000, 0, 16},  // ..., colorSelect = GPIO16 (COLOR_SEL)
     NO_AUDIO,
     NO_LEDS,
     NO_FLIP,

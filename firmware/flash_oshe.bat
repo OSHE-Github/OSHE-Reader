@@ -18,10 +18,17 @@ if exist "%USERPROFILE%\.platformio\penv" (
   exit /b 1
 )
 
-echo [3/3] Building and flashing - the first build takes about 7 minutes...
+echo [3/3] Building and flashing - the first build takes a while...
 set PORT=COM6
 set /p PORT=Board COM port [COM6]: 
 py -3.13 -m platformio run -e oshe -t upload --upload-port %PORT%
 echo.
-if errorlevel 1 (echo FAILED - copy the text above and send it to Claude.) else (echo DONE - the board is flashed.)
+if errorlevel 1 (
+  echo FAILED - copy the text above and send it to Claude.
+) else (
+  copy /Y ".pio\build\oshe\firmware.factory.bin" "oshe-firmware.factory.bin" >nul
+  echo Restarting the board...
+  py -3.13 -m esptool --chip esp32s3 --port %PORT% --after watchdog-reset chip-id >nul 2>&1
+  echo DONE - the board is flashed and restarted. Saved a ready-to-flash copy as oshe-firmware.factory.bin
+)
 pause
